@@ -208,9 +208,89 @@ function Library:CreateWindow(opts)
 		BorderSizePixel  = 0,
 	}, sidebar)
 
+	-- ── Perfil do jogador (parte inferior da sidebar) ───────────────────
+	local PROFILE_H = 64
+	local Players   = game:GetService("Players")
+	local localPlayer = Players.LocalPlayer
+
+	local profileCard = Utility.create("Frame", {
+		Name             = "ProfileCard",
+		AnchorPoint      = Vector2.new(0, 1),
+		Position         = UDim2.new(0, 0, 1, 0),
+		Size             = UDim2.new(1, 0, 0, PROFILE_H),
+		BackgroundColor3 = Theme.Colors.Sidebar,
+		BorderSizePixel  = 0,
+	}, sidebar)
+	Utility.create("Frame", {
+		Size             = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = Theme.Colors.Stroke,
+		BorderSizePixel  = 0,
+	}, profileCard)
+
+	local avatarImg = Utility.create("ImageLabel", {
+		AnchorPoint      = Vector2.new(0, 0.5),
+		Position         = UDim2.new(0, 10, 0.5, 0),
+		Size             = UDim2.fromOffset(36, 36),
+		BackgroundColor3 = Theme.Colors.Element,
+		BorderSizePixel  = 0,
+		Image            = "",
+	}, profileCard)
+	corner(avatarImg, 18)   -- círculo perfeito
+	stroke(avatarImg, Theme.Colors.Stroke, 0.4)
+
+	local dot = Utility.create("Frame", {
+		AnchorPoint      = Vector2.new(1, 1),
+		Position         = UDim2.new(1, 2, 1, 2),
+		Size             = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = Theme.Colors.Success,
+		BorderSizePixel  = 0,
+	}, avatarImg)
+	corner(dot, 5)
+	stroke(dot, Theme.Colors.Sidebar, 1)
+
+	local nameLabel = Utility.create("TextLabel", {
+		AnchorPoint        = Vector2.new(0, 0.5),
+		Position           = UDim2.new(0, 54, 0.5, -7),
+		Size               = UDim2.new(1, -62, 0, 16),
+		BackgroundTransparency = 1,
+		Font               = Theme.FontMedium,
+		Text               = localPlayer and localPlayer.DisplayName or "...",
+		TextColor3         = Theme.Colors.Text,
+		TextSize           = 12,
+		TextXAlignment     = Enum.TextXAlignment.Left,
+		TextTruncate       = Enum.TextTruncate.AtEnd,
+	}, profileCard)
+
+	local usernameLabel = Utility.create("TextLabel", {
+		AnchorPoint        = Vector2.new(0, 0.5),
+		Position           = UDim2.new(0, 54, 0.5, 8),
+		Size               = UDim2.new(1, -62, 0, 12),
+		BackgroundTransparency = 1,
+		Font               = Theme.Font,
+		Text               = localPlayer and ("@" .. localPlayer.Name) or "",
+		TextColor3         = Theme.Colors.TextDim,
+		TextSize           = 10,
+		TextXAlignment     = Enum.TextXAlignment.Left,
+		TextTruncate       = Enum.TextTruncate.AtEnd,
+	}, profileCard)
+
+	-- carrega thumbnail de forma assíncrona
+	task.spawn(function()
+		if not localPlayer then return end
+		local ok, url = pcall(function()
+			return Players:GetUserThumbnailAsync(
+				localPlayer.UserId,
+				Enum.ThumbnailType.HeadShot,
+				Enum.ThumbnailSize.Size48x48
+			)
+		end)
+		if ok and url then avatarImg.Image = url end
+	end)
+
+	-- ── Lista de abas (sobe para não cobrir o perfil) ────────────────────
 	local tabList = Utility.create("ScrollingFrame", {
 		Position               = UDim2.fromOffset(10, 10),
-		Size                   = UDim2.new(1, -20, 1, -20),
+		Size                   = UDim2.new(1, -20, 1, -(PROFILE_H + 10)),
 		BackgroundTransparency = 1,
 		BorderSizePixel        = 0,
 		ScrollBarThickness     = 2,

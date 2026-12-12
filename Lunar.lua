@@ -397,9 +397,98 @@ function Lunar:CreateWindow(opts)
         Parent = sidebar
     })
 
+    -- ── Perfil do jogador (parte inferior da sidebar) ────────────────────
+    local PROFILE_H = 64
+    local player = game:GetService("Players").LocalPlayer
+
+    local profileCard = Utility.Create("Frame", {
+        Name             = "ProfileCard",
+        AnchorPoint      = Vector2.new(0, 1),
+        Position         = UDim2.new(0, 0, 1, 0),
+        Size             = UDim2.new(1, 0, 0, PROFILE_H),
+        BackgroundColor3 = Theme.Panel,
+        BorderSizePixel  = 0,
+        Parent           = sidebar,
+    })
+    -- linha divisória no topo do card
+    Utility.Create("Frame", {
+        Size             = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = Theme.Stroke,
+        BorderSizePixel  = 0,
+        Parent           = profileCard,
+    })
+    -- avatar circular
+    local avatarImg = Utility.Create("ImageLabel", {
+        AnchorPoint        = Vector2.new(0, 0.5),
+        Position           = UDim2.new(0, 10, 0.5, 0),
+        Size               = UDim2.fromOffset(36, 36),
+        BackgroundColor3   = Theme.Panel2,
+        BorderSizePixel    = 0,
+        Image              = "",   -- preenchido abaixo
+        Parent             = profileCard,
+    })
+    Utility.Create("UICorner",  { CornerRadius = UDim.new(1, 0), Parent = avatarImg })
+    Utility.Stroke(avatarImg, Theme.Stroke, 1)
+    -- bolinha de status verde (online)
+    local dot = Utility.Create("Frame", {
+        AnchorPoint      = Vector2.new(1, 1),
+        Position         = UDim2.new(1, 2, 1, 2),
+        Size             = UDim2.fromOffset(10, 10),
+        BackgroundColor3 = Theme.Good,
+        BorderSizePixel  = 0,
+        Parent           = avatarImg,
+    })
+    Utility.Create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = dot })
+    Utility.Stroke(dot, Theme.Panel, 1)
+    -- nome do jogador
+    local nameLabel = Utility.Create("TextLabel", {
+        AnchorPoint        = Vector2.new(0, 0.5),
+        Position           = UDim2.new(0, 54, 0.5, 0),
+        Size               = UDim2.new(1, -62, 0, 16),
+        BackgroundTransparency = 1,
+        Font               = Enum.Font.GothamMedium,
+        Text               = player and player.DisplayName or "...",
+        TextColor3         = Theme.Text,
+        TextSize           = 12,
+        TextXAlignment     = Enum.TextXAlignment.Left,
+        TextTruncate       = Enum.TextTruncate.AtEnd,
+        Parent             = profileCard,
+    })
+    local usernameLabel = Utility.Create("TextLabel", {
+        AnchorPoint        = Vector2.new(0, 0.5),
+        Position           = UDim2.new(0, 54, 0.5, 10),
+        Size               = UDim2.new(1, -62, 0, 12),
+        BackgroundTransparency = 1,
+        Font               = Enum.Font.Gotham,
+        Text               = player and ("@" .. player.Name) or "",
+        TextColor3         = Theme.Muted,
+        TextSize           = 10,
+        TextXAlignment     = Enum.TextXAlignment.Left,
+        TextTruncate       = Enum.TextTruncate.AtEnd,
+        Parent             = profileCard,
+    })
+    -- registra para tema
+    reg(profileCard,   "BackgroundColor3", "Panel")
+    reg(nameLabel,     "TextColor3",       "Text")
+    reg(usernameLabel, "TextColor3",       "Muted")
+    -- carrega thumbnail do avatar de forma assíncrona
+    task.spawn(function()
+        if not player then return end
+        local ok, url = pcall(function()
+            return game:GetService("Players"):GetUserThumbnailAsync(
+                player.UserId,
+                Enum.ThumbnailType.HeadShot,
+                Enum.ThumbnailSize.Size48x48
+            )
+        end)
+        if ok and url then
+            avatarImg.Image = url
+        end
+    end)
+    -- ── Lista de abas (deslocada para não cobrir o perfil) ───────────────
     local tabList = Utility.Create("ScrollingFrame", {
         Position = UDim2.fromOffset(10, 10),
-        Size = UDim2.new(1, -20, 1, -20),
+        Size = UDim2.new(1, -20, 1, -(PROFILE_H + 10)),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ScrollBarThickness = 2,
