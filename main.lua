@@ -531,6 +531,24 @@ local function build()
 	Hint.ZIndex = 8
 	Hint.Parent = RightPad
 
+	-- botão de fechar (canto superior direito, para testes)
+	local CloseBtn = Instance.new("TextButton")
+	CloseBtn.Name = "CloseBtn"
+	CloseBtn.AnchorPoint = Vector2.new(1, 0)
+	CloseBtn.Position = UDim2.new(1, -14, 0, 14)
+	CloseBtn.Size = UDim2.fromOffset(24, 24)
+	CloseBtn.AutoButtonColor = false
+	CloseBtn.BackgroundColor3 = C.Panel2
+	CloseBtn.BorderSizePixel = 0
+	CloseBtn.Font = Enum.Font.GothamMedium
+	CloseBtn.Text = "×"
+	CloseBtn.TextColor3 = C.Dim
+	CloseBtn.TextSize = 16
+	CloseBtn.ZIndex = 10
+	CloseBtn.Parent = Card
+	corner(CloseBtn, 8)
+	local CloseStroke = stroke(CloseBtn, C.StrokeSoft, 0.5, 1)
+
 	-- ── Personalização dinâmica ─────────────────────────────────────────
 	OrbLetter.Text = (CONFIG.Title and #CONFIG.Title > 0) and CONFIG.Title:sub(1, 1) or "L"
 	BrandSub.Text = CONFIG.Subtitle or "private loader"
@@ -758,12 +776,51 @@ local function build()
 	end)
 
 	-- Enter global quando o input não está focado
-	UserInputService.InputBegan:Connect(function(input, gpe)
+	local inputCon = UserInputService.InputBegan:Connect(function(input, gpe)
 		if gpe or State.authed then return end
 		if input.KeyCode == Enum.KeyCode.Return then
 			tryLogin()
 		end
 	end)
+
+	-- destruir a GUI (botão ×)
+	local function destroyGui()
+		State.authed = true -- bloqueia novos cliques/enters durante a saída
+		if inputCon then
+			pcall(function() inputCon:Disconnect() end)
+		end
+		tween(CloseBtn, {BackgroundTransparency = 1, TextTransparency = 1}, 0.15)
+		tween(Shadow, {ImageTransparency = 1}, 0.25)
+		tween(Backdrop, {BackgroundTransparency = 1}, 0.3)
+		tween(Vignette, {ImageTransparency = 1}, 0.3)
+		tween(GlowA, {ImageTransparency = 1}, 0.3)
+		tween(GlowB, {ImageTransparency = 1}, 0.3)
+		tween(CardStroke, {Transparency = 1}, 0.3)
+		for _, obj in ipairs(Card:GetDescendants()) do
+			if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+				tween(obj, {TextTransparency = 1}, 0.3)
+			elseif obj:IsA("Frame") then
+				tween(obj, {BackgroundTransparency = 1}, 0.3)
+			elseif obj:IsA("UIStroke") then
+				tween(obj, {Transparency = 1}, 0.3)
+			end
+		end
+		task.delay(0.32, function()
+			if Gui and Gui.Parent then
+				Gui:Destroy()
+			end
+		end)
+	end
+
+	CloseBtn.MouseEnter:Connect(function()
+		tween(CloseBtn, {BackgroundColor3 = C.Bad, TextColor3 = C.White}, 0.12)
+		tween(CloseStroke, {Color = C.Bad, Transparency = 0.4}, 0.12)
+	end)
+	CloseBtn.MouseLeave:Connect(function()
+		tween(CloseBtn, {BackgroundColor3 = C.Panel2, TextColor3 = C.Dim}, 0.12)
+		tween(CloseStroke, {Color = C.StrokeSoft, Transparency = 0.5}, 0.12)
+	end)
+	CloseBtn.MouseButton1Click:Connect(destroyGui)
 
 	-- ── Intro ────────────────────────────────────────────────────────────
 	Card.Position = UDim2.fromScale(0.5, 0.56)
