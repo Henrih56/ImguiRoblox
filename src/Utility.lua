@@ -1,85 +1,92 @@
 -- Utility.lua
--- Small helpers shared by the UI. No external dependencies.
+-- Helpers compartilhados pela UI. Sem dependências externas.
 
 local Utility = {}
 
-local TweenService = game:GetService("TweenService")
+local TweenService    = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local Players = game:GetService("Players")
+local Players         = game:GetService("Players")
+local TextService     = game:GetService("TextService")
 
-function Utility.Create(className, props, children)
+-- Cria instância com propriedades e filhos opcionais.
+-- Parent é atribuído por último para evitar overhead de layout prematuro.
+function Utility.create(className, props, parent)
 	local inst = Instance.new(className)
 	for k, v in pairs(props or {}) do
 		if k ~= "Parent" then
 			inst[k] = v
 		end
 	end
-	for _, child in ipairs(children or {}) do
-		child.Parent = inst
-	end
-	if props and props.Parent then
+	if parent then
+		inst.Parent = parent
+	elseif props and props.Parent then
 		inst.Parent = props.Parent
 	end
 	return inst
 end
 
-function Utility.Tween(obj, info, props)
-	local tween = TweenService:Create(obj, info, props)
-	tween:Play()
-	return tween
+-- Retorna um nome seguro para ScreenGui (evita conflitos com outras libs).
+function Utility.safeName(base)
+	return (base or "UI") .. "_" .. tostring(math.random(100000, 999999))
 end
 
-function Utility.Round(num, decimals)
-	local p = 10 ^ (decimals or 0)
-	return math.floor(num * p + 0.5) / p
-end
-
-function Utility.Clamp(n, min, max)
-	return math.max(min, math.min(max, n))
-end
-
-function Utility.Lerp(a, b, t)
-	return a + (b - a) * t
-end
-
-function Utility.SafeParent(gui)
-	-- Works in Studio (PlayerGui) and common executor environments.
+-- Escolhe o container correto dependendo do ambiente.
+function Utility.getGuiParent()
+	if gethui then
+		return gethui()
+	end
 	local ok, core = pcall(function()
-		-- gethui is provided by some executors; prefer it when available.
-		if gethui then
-			return gethui()
+		if syn and syn.protect_gui then
+			local g = Instance.new("ScreenGui")
+			syn.protect_gui(g)
+			-- apenas para obter o parent; o caller vai criar o gui real
+			g:Destroy()
 		end
 		return game:GetService("CoreGui")
 	end)
-	if ok and core then
-		gui.Parent = core
-		return
-	end
-
+	if ok and core then return core end
 	local player = Players.LocalPlayer
 	if player then
-		local pg = player:FindFirstChildOfClass("PlayerGui")
-		if pg then
-			gui.Parent = pg
-			return
-		end
+		return player:WaitForChild("PlayerGui")
 	end
-
-	gui.Parent = game:GetService("CoreGui")
+	return game:GetService("CoreGui")
 end
 
-function Utility.MakeDraggable(handle, target)
-	local dragging = false
-	local dragStart
-	local startPos
+-- Mede o tamanho de texto renderizado.
+function Utility.textSize(text, size, font)
+	local ok, v = pcall(function()
+		return TextService:GetTextSize(
+			text or "",
+			size or 14,
+			font or Enum.Font.Gotham,
+			Vector2.new(math.huge, math.huge)
+		)
+	end)
+	if ok then return v end
+	return Vector2.new(#(text or "") * 7, size or 14)
+end
 
+-- Cria tween simples.
+function Utility.tween(obj, props, time, style, dir)
+	local info = TweenInfo.new(
+		time  or 0.14,
+		style or Enum.EasingStyle.Quad,
+		dir   or Enum.EasingDirection.Out
+	)
+	local t = TweenService:Create(obj, info, props)
+	t:Play()
+	return t
+end
+
+-- Arrasta `target` pelo `handle`.
+function Utility.makeDraggable(handle, target)
+	local dragging, dragStart, startPos
 	handle.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
+			dragging  = true
 			dragStart = input.Position
-			startPos = target.Position
-
+			startPos  = target.Position
 			input.Changed:Connect(function()
 				if input.UserInputState == Enum.UserInputState.End then
 					dragging = false
@@ -87,28 +94,16 @@ function Utility.MakeDraggable(handle, target)
 			end)
 		end
 	end)
-
 	UserInputService.InputChanged:Connect(function(input)
 		if not dragging then return end
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement
-			and input.UserInputType ~= Enum.UserInputType.Touch then
-			return
-		end
-		local delta = input.Position - dragStart
+			and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		local d = input.Position - dragStart
 		target.Position = UDim2.new(
-			startPos.X.Scale,
-			startPos.X.Offset + delta.X,
-			startPos.Y.Scale,
-			startPos.Y.Offset + delta.Y
+			startPos.X.Scale, startPos.X.Offset + d.X,
+			startPos.Y.Scale, startPos.Y.Offset + d.Y
 		)
 	end)
-end
-
-function Utility.HasProperty(inst, prop)
-	local ok = pcall(function()
-		return inst[prop]
-	end)
-	return ok
 end
 
 return Utility
