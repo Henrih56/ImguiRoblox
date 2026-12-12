@@ -467,10 +467,7 @@ function Lunar:CreateWindow(opts)
         TextTruncate       = Enum.TextTruncate.AtEnd,
         Parent             = profileCard,
     })
-    -- registra para tema
-    reg(profileCard,   "BackgroundColor3", "Panel")
-    reg(nameLabel,     "TextColor3",       "Text")
-    reg(usernameLabel, "TextColor3",       "Muted")
+    -- registra para tema (feito após reg() ser definido — ver abaixo)
     -- carrega thumbnail do avatar de forma assíncrona
     task.spawn(function()
         if not player then return end
@@ -555,6 +552,11 @@ function Lunar:CreateWindow(opts)
     reg(minBtn,   "TextColor3",       "Muted")
 
     selfWindow._reg = reg   -- expõe para AddSection / componentes usarem
+
+    -- registra elementos do perfil (reg só existe a partir daqui)
+    reg(profileCard,   "BackgroundColor3", "Panel")
+    reg(nameLabel,     "TextColor3",       "Text")
+    reg(usernameLabel, "TextColor3",       "Muted")
 
     function selfWindow:SetTheme(name)
         local t = Themes[name]
