@@ -505,6 +505,7 @@ function Lunar:CreateWindow(opts)
         Position = UDim2.fromOffset(150, 0),
         Size = UDim2.new(1, -150, 1, 0),
         BackgroundTransparency = 1,
+        ClipsDescendants = true,
         Parent = body
     })
 
@@ -684,17 +685,36 @@ function Lunar:CreateWindow(opts)
         })
 
         function tab:Activate()
+            local prevTab = selfWindow.CurrentTab
+
+            -- anima saída da aba anterior
+            if prevTab and prevTab ~= tab and prevTab.Page.Visible then
+                local leaving = prevTab.Page
+                Utility.Tween(leaving, {Position = UDim2.new(-0.08, 0, 0, 0)}, 0.18)
+                task.delay(0.18, function()
+                    if leaving and leaving.Parent then
+                        leaving.Visible = false
+                        leaving.Position = UDim2.new(0, 0, 0, 0)
+                    end
+                end)
+            end
+
             for _, t in ipairs(selfWindow.Tabs) do
                 t._Active = false
-                t.Page.Visible = false
                 Utility.Tween(t.Button, {BackgroundTransparency = 1}, 0.12)
                 Utility.Tween(t.Label, {TextColor3 = Theme.Muted}, 0.12)
                 Utility.Tween(t.Indicator, {BackgroundTransparency = 1}, 0.12)
                 if t.Icon then Utility.Tween(t.Icon, {ImageColor3 = Theme.Muted}, 0.12) end
             end
+
             tab._Active = true
-            page.Visible = true
             selfWindow.CurrentTab = tab
+
+            -- posiciona a nova página à direita e faz ela entrar
+            page.Position = UDim2.new(0.08, 0, 0, 0)
+            page.Visible = true
+            Utility.Tween(page, {Position = UDim2.new(0, 0, 0, 0)}, 0.18)
+
             Utility.Tween(btn, {BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(32, 32, 36)}, 0.12)
             Utility.Tween(label, {TextColor3 = Theme.Text}, 0.12)
             Utility.Tween(indicator, {BackgroundTransparency = 0, BackgroundColor3 = selfWindow.Accent}, 0.12)

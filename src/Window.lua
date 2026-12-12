@@ -306,6 +306,7 @@ function Library:CreateWindow(opts)
 		Position            = UDim2.fromOffset(150, 0),
 		Size                = UDim2.new(1, -150, 1, 0),
 		BackgroundTransparency = 1,
+		ClipsDescendants    = true,
 	}, body)
 	win.Pages = pages
 
@@ -489,17 +490,36 @@ function Library:AddTab(name, icon)
 	tab.Page      = page
 
 	local function activate()
+		local prevTab = self.ActiveTab
+
+		-- saída da aba anterior com slide para a esquerda
+		if prevTab and prevTab ~= tab and prevTab.Page.Visible then
+			local leaving = prevTab.Page
+			tw(leaving, {Position = UDim2.new(-0.08, 0, 0, 0)}, 0.18)
+			task.delay(0.18, function()
+				if leaving and leaving.Parent then
+					leaving.Visible = false
+					leaving.Position = UDim2.new(0, 0, 0, 0)
+				end
+			end)
+		end
+
 		for _, t in ipairs(self.Tabs) do
 			t._Active = false
-			t.Page.Visible = false
 			tw(t.Button, {BackgroundTransparency = 1})
 			tw(t.Indicator, {BackgroundTransparency = 1})
 			tw(t.Label, {TextColor3 = Theme.Colors.TextDim})
 			if t.Icon then tw(t.Icon, {ImageColor3 = Theme.Colors.TextDim}) end
 		end
+
 		tab._Active = true
-		page.Visible = true
 		self.ActiveTab = tab
+
+		-- entrada da nova página com slide da direita
+		page.Position = UDim2.new(0.08, 0, 0, 0)
+		page.Visible = true
+		tw(page, {Position = UDim2.new(0, 0, 0, 0)}, 0.18)
+
 		tw(btn, {BackgroundTransparency = 0, BackgroundColor3 = Theme.Colors.Section})
 		tw(indicator, {BackgroundTransparency = 0})
 		tw(label, {TextColor3 = Theme.Colors.Text})
