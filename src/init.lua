@@ -1,13 +1,19 @@
 --[[
-    Lunar UI - init
-    Simple loader for organized folder structure.
-    Usage in Roblox executor:
-        local Library = loadstring(readfile("ImguiRoblox/src/init.lua"))() -- if your env supports; otherwise use Main.lua
-    For in-game ModuleScript usage, require this module.
+    Lunar UI - init.lua
+    Loader modular. Retorna a Library com CreateWindow / AddTab / etc.
+
+    Uso como ModuleScript no Roblox Studio:
+        local Lunar = require(path.to.LunarUI)
+        local win = Lunar:CreateWindow({ Title = "Meu Script" })
+
+    Uso em executor (arquivo único recomendado → Lunar.lua):
+        local Lunar = loadstring(game:HttpGet("URL/Lunar.lua"))()
 ]]
 
-local Utility = require(script and script:WaitForChild("Utility") or "src.Utility")
-local Theme = require(script and script:WaitForChild("Theme") or "src.Theme")
-local Window = require(script and script:WaitForChild("Window") or "src.Window")
-
-return Window.new(Utility, Theme)
+local Window
+if script then
+	Window = require(script:WaitForChild("Window"))
+else
+	Window = require("src.Window")
+end
+return Window
