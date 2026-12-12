@@ -441,74 +441,58 @@ function Lunar:CreateWindow(opts)
     selfWindow.Gui = gui
     selfWindow.TabList = tabList
     selfWindow.Pages = pages
-    selfWindow.AccentObj = {Accent = selfWindow.Accent}
     selfWindow._themeName = "Dark"
+    selfWindow._refs = {}   -- lista global: {obj, prop, key}
 
-    -- referências para recolorir no SetTheme
-    selfWindow._themeRefs = {
-        {obj = main,     prop = "BackgroundColor3", key = "Bg"},
-        {obj = top,      prop = "BackgroundColor3", key = "Panel"},
-        {obj = topFix,   prop = "BackgroundColor3", key = "Panel"},
-        {obj = topLine,  prop = "BackgroundColor3", key = "Stroke"},
-        {obj = sidebar,  prop = "BackgroundColor3", key = "Panel"},
-        {obj = sideFix1, prop = "BackgroundColor3", key = "Panel"},
-        {obj = sideFix2, prop = "BackgroundColor3", key = "Panel"},
-        {obj = sideLine, prop = "BackgroundColor3", key = "Stroke"},
-        {obj = title,    prop = "TextColor3",       key = "Text"},
-        {obj = subtitle, prop = "TextColor3",       key = "Muted"},
-        {obj = closeBtn, prop = "BackgroundColor3", key = "Panel2"},
-        {obj = closeBtn, prop = "TextColor3",       key = "Muted"},
-        {obj = minBtn,   prop = "BackgroundColor3", key = "Panel2"},
-        {obj = minBtn,   prop = "TextColor3",       key = "Muted"},
-    }
-
-    function selfWindow:SetAccent(color)
-        selfWindow.Accent = color
-        for _, t in ipairs(selfWindow.Tabs) do
-            if t.Button and t._Active then
-                t.Button.TextColor3 = Theme.Text
-                t.Indicator.BackgroundColor3 = color
-            end
-        end
+    -- registra um objeto para ser recolorido pelo SetTheme
+    local function reg(obj, prop, key)
+        table.insert(selfWindow._refs, {obj = obj, prop = prop, key = key})
     end
+
+    -- janela base
+    reg(main,     "BackgroundColor3", "Bg")
+    reg(top,      "BackgroundColor3", "Panel")
+    reg(topFix,   "BackgroundColor3", "Panel")
+    reg(topLine,  "BackgroundColor3", "Stroke")
+    reg(sidebar,  "BackgroundColor3", "Panel")
+    reg(sideFix1, "BackgroundColor3", "Panel")
+    reg(sideFix2, "BackgroundColor3", "Panel")
+    reg(sideLine, "BackgroundColor3", "Stroke")
+    reg(title,    "TextColor3",       "Text")
+    reg(subtitle, "TextColor3",       "Muted")
+    reg(closeBtn, "BackgroundColor3", "Panel2")
+    reg(closeBtn, "TextColor3",       "Muted")
+    reg(minBtn,   "BackgroundColor3", "Panel2")
+    reg(minBtn,   "TextColor3",       "Muted")
+
+    selfWindow._reg = reg   -- expõe para AddSection / componentes usarem
 
     function selfWindow:SetTheme(name)
         local t = Themes[name]
         if not t then return end
-        -- atualiza a tabela Theme globalmente para novos elementos
+        -- atualiza Theme para novos elementos criados depois
         for k, v in pairs(t) do Theme[k] = v end
         selfWindow._themeName = name
         selfWindow.Accent = t.Accent
 
-        -- recolore instâncias registradas
-        for _, ref in ipairs(selfWindow._themeRefs) do
+        -- recolore tudo registrado (janela + seções + componentes)
+        for _, ref in ipairs(selfWindow._refs) do
             if ref.obj and ref.obj.Parent then
-                Utility.Tween(ref.obj, {[ref.prop] = t[ref.key]}, 0.2)
+                Utility.Tween(ref.obj, {[ref.prop] = t[ref.key]}, 0.18)
             end
         end
 
-        -- recolore abas
+        -- abas: botão ativo vs inativo
         for _, tab in ipairs(selfWindow.Tabs) do
             if tab.Button and tab.Button.Parent then
                 if tab._Active then
-                    Utility.Tween(tab.Button,    {BackgroundColor3 = Color3.fromRGB(32,32,36)}, 0.2)
-                    Utility.Tween(tab.Label,     {TextColor3 = t.Text}, 0.2)
-                    Utility.Tween(tab.Indicator, {BackgroundColor3 = t.Accent}, 0.2)
+                    Utility.Tween(tab.Button,    {BackgroundColor3 = t.Panel2}, 0.18)
+                    Utility.Tween(tab.Label,     {TextColor3 = t.Text}, 0.18)
+                    Utility.Tween(tab.Indicator, {BackgroundColor3 = t.Accent}, 0.18)
                 else
-                    Utility.Tween(tab.Button,    {BackgroundTransparency = 1}, 0.2)
-                    Utility.Tween(tab.Label,     {TextColor3 = t.Muted}, 0.2)
-                end
-            end
-            -- recolore seções dentro de cada aba
-            if tab._sections then
-                for _, sec in ipairs(tab._sections) do
-                    if sec._themeRefs then
-                        for _, ref in ipairs(sec._themeRefs) do
-                            if ref.obj and ref.obj.Parent then
-                                Utility.Tween(ref.obj, {[ref.prop] = t[ref.key]}, 0.2)
-                            end
-                        end
-                    end
+                    tab.Button.BackgroundTransparency = 1
+                    Utility.Tween(tab.Label,     {TextColor3 = t.Muted}, 0.18)
+                    Utility.Tween(tab.Indicator, {BackgroundColor3 = t.Accent}, 0.18)
                 end
             end
         end
@@ -656,6 +640,8 @@ function Lunar:CreateWindow(opts)
 
         function tab:AddSection(sectionName)
             local section = {}
+            local reg = selfWindow._reg  -- atalho local
+
             local holder = Utility.Create("Frame", {
                 Size = UDim2.new(1, 0, 0, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
@@ -665,6 +651,7 @@ function Lunar:CreateWindow(opts)
             })
             Utility.Corner(holder, 8)
             Utility.Stroke(holder, Theme.StrokeSoft, 1)
+            reg(holder, "BackgroundColor3", "Panel")
 
             local head = Utility.Create("Frame", {
                 Size = UDim2.new(1, 0, 0, 34),
@@ -682,6 +669,8 @@ function Lunar:CreateWindow(opts)
                 TextColor3 = Theme.Text,
                 Parent = head
             })
+            reg(headTitle, "TextColor3", "Text")
+
             local headLine = Utility.Create("Frame", {
                 Position = UDim2.new(0, 0, 1, -1),
                 Size = UDim2.new(1, 0, 0, 1),
@@ -689,6 +678,7 @@ function Lunar:CreateWindow(opts)
                 BorderSizePixel = 0,
                 Parent = head
             })
+            reg(headLine, "BackgroundColor3", "StrokeSoft")
 
             local content = Utility.Create("Frame", {
                 Position = UDim2.fromOffset(0, 34),
@@ -704,12 +694,6 @@ function Lunar:CreateWindow(opts)
                 Parent = content
             })
 
-            -- registra para recolorir no SetTheme
-            section._themeRefs = {
-                {obj = holder,    prop = "BackgroundColor3", key = "Panel"},
-                {obj = headTitle, prop = "TextColor3",       key = "Text"},
-                {obj = headLine,  prop = "BackgroundColor3", key = "StrokeSoft"},
-            }
             if not tab._sections then tab._sections = {} end
             table.insert(tab._sections, section)
 
@@ -748,6 +732,7 @@ function Lunar:CreateWindow(opts)
                     TextColor3 = Theme.Muted,
                     Parent = row
                 })
+                reg(lbl, "TextColor3", "Muted")
                 return {Set = function(_, v) lbl.Text = tostring(v) end, Object = row}
             end
 
@@ -765,6 +750,7 @@ function Lunar:CreateWindow(opts)
                 Utility.Corner(row, 6)
                 Utility.Stroke(row, Theme.StrokeSoft, 1)
                 Utility.Padding(row, 10, 10, 10, 10)
+                reg(row, "BackgroundColor3", "Panel2")
                 local tl = Utility.Create("TextLabel", {
                     Size = UDim2.new(1, 0, 0, 16),
                     BackgroundTransparency = 1,
@@ -775,6 +761,7 @@ function Lunar:CreateWindow(opts)
                     TextColor3 = Theme.Text,
                     Parent = row
                 })
+                reg(tl, "TextColor3", "Text")
                 local bl = Utility.Create("TextLabel", {
                     Position = UDim2.fromOffset(0, 20),
                     Size = UDim2.new(1, 0, 0, 0),
@@ -789,6 +776,7 @@ function Lunar:CreateWindow(opts)
                     TextColor3 = Theme.Muted,
                     Parent = row
                 })
+                reg(bl, "TextColor3", "Muted")
                 return {
                     Set = function(_, t, b) if t then tl.Text = tostring(t) end if b then bl.Text = tostring(b) end end,
                     Object = row
@@ -805,6 +793,7 @@ function Lunar:CreateWindow(opts)
                     BorderSizePixel = 0,
                     Parent = row
                 })
+                reg(line, "BackgroundColor3", "StrokeSoft")
                 return {Object = row}
             end
 
@@ -824,11 +813,13 @@ function Lunar:CreateWindow(opts)
                 })
                 Utility.Corner(btn, 6)
                 Utility.Stroke(btn, Theme.StrokeSoft, 1)
-                btn.MouseEnter:Connect(function() Utility.Tween(btn, {BackgroundColor3 = Color3.fromRGB(40, 40, 46)}, 0.12) end)
+                reg(btn, "BackgroundColor3", "Panel2")
+                reg(btn, "TextColor3",       "Text")
+                btn.MouseEnter:Connect(function() Utility.Tween(btn, {BackgroundColor3 = Theme.Hover or Theme.Panel}, 0.12) end)
                 btn.MouseLeave:Connect(function() Utility.Tween(btn, {BackgroundColor3 = Theme.Panel2}, 0.12) end)
                 btn.MouseButton1Click:Connect(function()
-                    Utility.Tween(btn, {BackgroundColor3 = Color3.fromRGB(50, 50, 58)}, 0.06)
-                    task.delay(0.08, function()
+                    Utility.Tween(btn, {BackgroundColor3 = Theme.Stroke}, 0.06)
+                    task.delay(0.1, function()
                         if btn and btn.Parent then Utility.Tween(btn, {BackgroundColor3 = Theme.Panel2}, 0.12) end
                     end)
                     if o.Callback then task.spawn(o.Callback) end
@@ -841,19 +832,21 @@ function Lunar:CreateWindow(opts)
                 local value = o.Default and true or false
                 local flag = o.Flag or o.Name
                 local row = rowBase(32)
-                labelFor(row, o.Name or "Toggle")
+                local lbl = labelFor(row, o.Name or "Toggle")
+                reg(lbl, "TextColor3", "Text")
 
                 local box = Utility.Create("TextButton", {
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, 0, 0.5, 0),
                     Size = UDim2.fromOffset(38, 20),
-                    BackgroundColor3 = value and selfWindow.Accent or Color3.fromRGB(50, 50, 56),
+                    BackgroundColor3 = value and selfWindow.Accent or Theme.Panel2,
                     BorderSizePixel = 0,
                     AutoButtonColor = false,
                     Text = "",
                     Parent = row
                 })
                 Utility.Corner(box, 10)
+                reg(box, "BackgroundColor3", value and "Accent" or "Panel2")
                 local knob = Utility.Create("Frame", {
                     AnchorPoint = Vector2.new(0, 0.5),
                     Position = value and UDim2.new(1, -18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
@@ -863,11 +856,16 @@ function Lunar:CreateWindow(opts)
                     Parent = box
                 })
                 Utility.Corner(knob, 8)
+                reg(knob, "BackgroundColor3", "White")
+
+                local boxRef = selfWindow._refs[#selfWindow._refs] -- ref do box recém registrado
 
                 local function set(v, fire)
                     value = v and true or false
                     if flag then selfWindow.Flags[flag] = value end
-                    Utility.Tween(box, {BackgroundColor3 = value and selfWindow.Accent or Color3.fromRGB(50, 50, 56)}, 0.16)
+                    -- atualiza o key do ref para o SetTheme saber a cor certa
+                    if boxRef then boxRef.key = value and "Accent" or "Panel2" end
+                    Utility.Tween(box, {BackgroundColor3 = value and selfWindow.Accent or Theme.Panel2}, 0.16)
                     Utility.Tween(knob, {Position = value and UDim2.new(1, -18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)}, 0.16)
                     if fire and o.Callback then task.spawn(o.Callback, value) end
                 end
@@ -891,6 +889,7 @@ function Lunar:CreateWindow(opts)
 
                 local row = rowBase(44)
                 local lbl = labelFor(row, o.Name or "Slider", 0, 18)
+                reg(lbl, "TextColor3", "Text")
                 local valLbl = Utility.Create("TextLabel", {
                     AnchorPoint = Vector2.new(1, 0),
                     Position = UDim2.new(1, 0, 0, 0),
@@ -903,15 +902,17 @@ function Lunar:CreateWindow(opts)
                     TextColor3 = Theme.Muted,
                     Parent = row
                 })
+                reg(valLbl, "TextColor3", "Muted")
 
                 local bar = Utility.Create("Frame", {
                     Position = UDim2.fromOffset(0, 28),
                     Size = UDim2.new(1, 0, 0, 6),
-                    BackgroundColor3 = Color3.fromRGB(44, 44, 50),
+                    BackgroundColor3 = Theme.Panel2,
                     BorderSizePixel = 0,
                     Parent = row
                 })
                 Utility.Corner(bar, 3)
+                reg(bar, "BackgroundColor3", "Panel2")
                 local fill = Utility.Create("Frame", {
                     Size = UDim2.new(0, 0, 1, 0),
                     BackgroundColor3 = selfWindow.Accent,
@@ -919,6 +920,7 @@ function Lunar:CreateWindow(opts)
                     Parent = bar
                 })
                 Utility.Corner(fill, 3)
+                reg(fill, "BackgroundColor3", "Accent")
                 local hit = Utility.Create("TextButton", {
                     Size = UDim2.new(1, 0, 1, 12),
                     Position = UDim2.fromOffset(0, -6),
@@ -988,6 +990,7 @@ function Lunar:CreateWindow(opts)
                     Parent = content
                 })
                 local lbl = labelFor(row, o.Name or "Dropdown", 0, 18)
+                reg(lbl, "TextColor3", "Text")
 
                 local box = Utility.Create("TextButton", {
                     Position = UDim2.fromOffset(0, 22),
@@ -1000,6 +1003,7 @@ function Lunar:CreateWindow(opts)
                 })
                 Utility.Corner(box, 6)
                 Utility.Stroke(box, Theme.StrokeSoft, 1)
+                reg(box, "BackgroundColor3", "Panel2")
                 local current = Utility.Create("TextLabel", {
                     Position = UDim2.fromOffset(10, 0),
                     Size = UDim2.new(1, -36, 1, 0),
@@ -1011,6 +1015,7 @@ function Lunar:CreateWindow(opts)
                     TextColor3 = Theme.Text,
                     Parent = box
                 })
+                reg(current, "TextColor3", "Text")
                 local arrow = Utility.Create("TextLabel", {
                     AnchorPoint = Vector2.new(1, 0),
                     Position = UDim2.new(1, -10, 0, 0),
@@ -1022,17 +1027,19 @@ function Lunar:CreateWindow(opts)
                     TextColor3 = Theme.Muted,
                     Parent = box
                 })
+                reg(arrow, "TextColor3", "Muted")
 
                 local listHolder = Utility.Create("Frame", {
                     Position = UDim2.fromOffset(0, 56),
                     Size = UDim2.new(1, 0, 0, 0),
-                    BackgroundColor3 = Color3.fromRGB(28, 28, 32),
+                    BackgroundColor3 = Theme.Panel2,
                     BorderSizePixel = 0,
                     ClipsDescendants = true,
                     Parent = row
                 })
                 Utility.Corner(listHolder, 6)
                 Utility.Stroke(listHolder, Theme.StrokeSoft, 1)
+                reg(listHolder, "BackgroundColor3", "Panel2")
                 local optionList = Utility.Create("ScrollingFrame", {
                     Position = UDim2.fromOffset(4, 4),
                     Size = UDim2.new(1, -8, 1, -8),
@@ -1053,7 +1060,7 @@ function Lunar:CreateWindow(opts)
                     for _, opt in ipairs(options) do
                         local b = Utility.Create("TextButton", {
                             Size = UDim2.new(1, 0, 0, 26),
-                            BackgroundColor3 = (opt == value) and Color3.fromRGB(42, 44, 56) or Theme.Panel2,
+                            BackgroundColor3 = (opt == value) and Theme.AccentSoft or Theme.Panel2,
                             BorderSizePixel = 0,
                             AutoButtonColor = false,
                             Text = tostring(opt),
@@ -1064,7 +1071,7 @@ function Lunar:CreateWindow(opts)
                         })
                         Utility.Corner(b, 5)
                         b.MouseEnter:Connect(function()
-                            if opt ~= value then Utility.Tween(b, {BackgroundColor3 = Color3.fromRGB(38, 38, 44)}, 0.1) end
+                            if opt ~= value then Utility.Tween(b, {BackgroundColor3 = Theme.Stroke}, 0.1) end
                         end)
                         b.MouseLeave:Connect(function()
                             if opt ~= value then Utility.Tween(b, {BackgroundColor3 = Theme.Panel2}, 0.1) end
@@ -1123,7 +1130,8 @@ function Lunar:CreateWindow(opts)
                     BackgroundTransparency = 1,
                     Parent = content
                 })
-                labelFor(row, o.Name or "Keybind")
+                local kblbl = labelFor(row, o.Name or "Keybind")
+                reg(kblbl, "TextColor3", "Text")
 
                 local keyBtn = Utility.Create("TextButton", {
                     AnchorPoint = Vector2.new(1, 0.5),
@@ -1140,6 +1148,8 @@ function Lunar:CreateWindow(opts)
                 })
                 Utility.Corner(keyBtn, 5)
                 Utility.Stroke(keyBtn, Theme.StrokeSoft, 1)
+                reg(keyBtn, "BackgroundColor3", "Panel2")
+                reg(keyBtn, "TextColor3",       "Muted")
 
                 keyBtn.MouseButton1Click:Connect(function()
                     listening = true
@@ -1174,16 +1184,15 @@ function Lunar:CreateWindow(opts)
                 local flag   = o.Flag or o.Name
                 local open   = false
 
-                -- altura base + painel expandido (HSV pickers)
                 local row = Utility.Create("Frame", {
                     Size = UDim2.new(1, 0, 0, 28),
                     BackgroundTransparency = 1,
                     ClipsDescendants = true,
                     Parent = content
                 })
-                labelFor(row, o.Name or "Color")
+                local cplbl = labelFor(row, o.Name or "Color")
+                reg(cplbl, "TextColor3", "Text")
 
-                -- preview do quadradinho colorido
                 local swatch = Utility.Create("TextButton", {
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, 0, 0.5, 0),
@@ -1197,7 +1206,6 @@ function Lunar:CreateWindow(opts)
                 Utility.Corner(swatch, 4)
                 Utility.Stroke(swatch, Theme.StrokeSoft, 1)
 
-                -- painel de seleção (HSV)
                 local panel = Utility.Create("Frame", {
                     Position = UDim2.fromOffset(0, 32),
                     Size = UDim2.new(1, 0, 0, 100),
@@ -1208,6 +1216,7 @@ function Lunar:CreateWindow(opts)
                 Utility.Corner(panel, 6)
                 Utility.Stroke(panel, Theme.StrokeSoft, 1)
                 Utility.Padding(panel, 8, 8, 8, 8)
+                reg(panel, "BackgroundColor3", "Panel2")
 
                 -- Gradient SV (saturation/value)
                 local svBox = Utility.Create("Frame", {
