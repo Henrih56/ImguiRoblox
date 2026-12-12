@@ -136,21 +136,101 @@ local function iconId(name)
     return Icons[tostring(name):lower()]
 end
 
-local Theme = {
-    Bg = Color3.fromRGB(18, 18, 20),
-    Panel = Color3.fromRGB(24, 24, 27),
-    Panel2 = Color3.fromRGB(30, 30, 34),
-    Stroke = Color3.fromRGB(48, 48, 54),
-    StrokeSoft = Color3.fromRGB(40, 40, 45),
-    Text = Color3.fromRGB(235, 235, 238),
-    Muted = Color3.fromRGB(140, 140, 148),
-    Dim = Color3.fromRGB(95, 95, 102),
-    Accent = Color3.fromRGB(88, 101, 242),
-    AccentSoft = Color3.fromRGB(66, 76, 170),
-    Good = Color3.fromRGB(72, 182, 120),
-    Bad = Color3.fromRGB(220, 90, 90),
-    White = Color3.fromRGB(255, 255, 255),
+-- ── Temas disponíveis ────────────────────────────────────────────────────────
+local Themes = {
+    ["Dark"] = {
+        Bg         = Color3.fromRGB(18, 18, 20),
+        Panel      = Color3.fromRGB(24, 24, 27),
+        Panel2     = Color3.fromRGB(30, 30, 34),
+        Stroke     = Color3.fromRGB(48, 48, 54),
+        StrokeSoft = Color3.fromRGB(40, 40, 45),
+        Text       = Color3.fromRGB(235, 235, 238),
+        Muted      = Color3.fromRGB(140, 140, 148),
+        Dim        = Color3.fromRGB(95,  95,  102),
+        Accent     = Color3.fromRGB(88,  101, 242),
+        AccentSoft = Color3.fromRGB(66,  76,  170),
+        Good       = Color3.fromRGB(72,  182, 120),
+        Bad        = Color3.fromRGB(220, 90,  90),
+        White      = Color3.fromRGB(255, 255, 255),
+    },
+    ["Midnight"] = {
+        Bg         = Color3.fromRGB(8,   8,   14),
+        Panel      = Color3.fromRGB(14,  14,  22),
+        Panel2     = Color3.fromRGB(20,  20,  32),
+        Stroke     = Color3.fromRGB(38,  38,  58),
+        StrokeSoft = Color3.fromRGB(30,  30,  46),
+        Text       = Color3.fromRGB(220, 220, 255),
+        Muted      = Color3.fromRGB(120, 120, 170),
+        Dim        = Color3.fromRGB(80,  80,  120),
+        Accent     = Color3.fromRGB(140, 80,  255),
+        AccentSoft = Color3.fromRGB(90,  50,  180),
+        Good       = Color3.fromRGB(72,  182, 120),
+        Bad        = Color3.fromRGB(220, 90,  90),
+        White      = Color3.fromRGB(255, 255, 255),
+    },
+    ["Mint"] = {
+        Bg         = Color3.fromRGB(14,  20,  18),
+        Panel      = Color3.fromRGB(20,  28,  25),
+        Panel2     = Color3.fromRGB(26,  36,  32),
+        Stroke     = Color3.fromRGB(40,  60,  52),
+        StrokeSoft = Color3.fromRGB(32,  48,  42),
+        Text       = Color3.fromRGB(220, 245, 235),
+        Muted      = Color3.fromRGB(120, 170, 148),
+        Dim        = Color3.fromRGB(80,  120, 100),
+        Accent     = Color3.fromRGB(50,  220, 140),
+        AccentSoft = Color3.fromRGB(30,  140, 90),
+        Good       = Color3.fromRGB(50,  220, 140),
+        Bad        = Color3.fromRGB(220, 90,  90),
+        White      = Color3.fromRGB(255, 255, 255),
+    },
+    ["Rose"] = {
+        Bg         = Color3.fromRGB(20,  14,  16),
+        Panel      = Color3.fromRGB(28,  20,  22),
+        Panel2     = Color3.fromRGB(36,  26,  28),
+        Stroke     = Color3.fromRGB(60,  38,  44),
+        StrokeSoft = Color3.fromRGB(48,  30,  36),
+        Text       = Color3.fromRGB(245, 220, 228),
+        Muted      = Color3.fromRGB(180, 130, 145),
+        Dim        = Color3.fromRGB(120, 80,  95),
+        Accent     = Color3.fromRGB(240, 80,  120),
+        AccentSoft = Color3.fromRGB(160, 50,  80),
+        Good       = Color3.fromRGB(72,  182, 120),
+        Bad        = Color3.fromRGB(240, 80,  80),
+        White      = Color3.fromRGB(255, 255, 255),
+    },
+    ["Ocean"] = {
+        Bg         = Color3.fromRGB(10,  16,  24),
+        Panel      = Color3.fromRGB(14,  22,  34),
+        Panel2     = Color3.fromRGB(18,  28,  44),
+        Stroke     = Color3.fromRGB(30,  50,  72),
+        StrokeSoft = Color3.fromRGB(24,  40,  58),
+        Text       = Color3.fromRGB(210, 230, 255),
+        Muted      = Color3.fromRGB(110, 150, 200),
+        Dim        = Color3.fromRGB(70,  100, 150),
+        Accent     = Color3.fromRGB(40,  160, 255),
+        AccentSoft = Color3.fromRGB(20,  100, 180),
+        Good       = Color3.fromRGB(72,  182, 120),
+        Bad        = Color3.fromRGB(220, 90,  90),
+        White      = Color3.fromRGB(255, 255, 255),
+    },
+    ["Light"] = {
+        Bg         = Color3.fromRGB(242, 242, 246),
+        Panel      = Color3.fromRGB(255, 255, 255),
+        Panel2     = Color3.fromRGB(232, 232, 238),
+        Stroke     = Color3.fromRGB(200, 200, 210),
+        StrokeSoft = Color3.fromRGB(215, 215, 224),
+        Text       = Color3.fromRGB(20,  20,  28),
+        Muted      = Color3.fromRGB(100, 100, 120),
+        Dim        = Color3.fromRGB(150, 150, 170),
+        Accent     = Color3.fromRGB(88,  101, 242),
+        AccentSoft = Color3.fromRGB(180, 185, 255),
+        Good       = Color3.fromRGB(40,  160, 90),
+        Bad        = Color3.fromRGB(210, 60,  60),
+        White      = Color3.fromRGB(255, 255, 255),
+    },
 }
+
+local Theme = Themes["Dark"]  -- tema padrão
 
 function Lunar:CreateWindow(opts)
     opts = opts or {}
@@ -362,6 +442,25 @@ function Lunar:CreateWindow(opts)
     selfWindow.TabList = tabList
     selfWindow.Pages = pages
     selfWindow.AccentObj = {Accent = selfWindow.Accent}
+    selfWindow._themeName = "Dark"
+
+    -- referências para recolorir no SetTheme
+    selfWindow._themeRefs = {
+        {obj = main,     prop = "BackgroundColor3", key = "Bg"},
+        {obj = top,      prop = "BackgroundColor3", key = "Panel"},
+        {obj = topFix,   prop = "BackgroundColor3", key = "Panel"},
+        {obj = topLine,  prop = "BackgroundColor3", key = "Stroke"},
+        {obj = sidebar,  prop = "BackgroundColor3", key = "Panel"},
+        {obj = sideFix1, prop = "BackgroundColor3", key = "Panel"},
+        {obj = sideFix2, prop = "BackgroundColor3", key = "Panel"},
+        {obj = sideLine, prop = "BackgroundColor3", key = "Stroke"},
+        {obj = title,    prop = "TextColor3",       key = "Text"},
+        {obj = subtitle, prop = "TextColor3",       key = "Muted"},
+        {obj = closeBtn, prop = "BackgroundColor3", key = "Panel2"},
+        {obj = closeBtn, prop = "TextColor3",       key = "Muted"},
+        {obj = minBtn,   prop = "BackgroundColor3", key = "Panel2"},
+        {obj = minBtn,   prop = "TextColor3",       key = "Muted"},
+    }
 
     function selfWindow:SetAccent(color)
         selfWindow.Accent = color
@@ -371,6 +470,55 @@ function Lunar:CreateWindow(opts)
                 t.Indicator.BackgroundColor3 = color
             end
         end
+    end
+
+    function selfWindow:SetTheme(name)
+        local t = Themes[name]
+        if not t then return end
+        -- atualiza a tabela Theme globalmente para novos elementos
+        for k, v in pairs(t) do Theme[k] = v end
+        selfWindow._themeName = name
+        selfWindow.Accent = t.Accent
+
+        -- recolore instâncias registradas
+        for _, ref in ipairs(selfWindow._themeRefs) do
+            if ref.obj and ref.obj.Parent then
+                Utility.Tween(ref.obj, {[ref.prop] = t[ref.key]}, 0.2)
+            end
+        end
+
+        -- recolore abas
+        for _, tab in ipairs(selfWindow.Tabs) do
+            if tab.Button and tab.Button.Parent then
+                if tab._Active then
+                    Utility.Tween(tab.Button,    {BackgroundColor3 = Color3.fromRGB(32,32,36)}, 0.2)
+                    Utility.Tween(tab.Label,     {TextColor3 = t.Text}, 0.2)
+                    Utility.Tween(tab.Indicator, {BackgroundColor3 = t.Accent}, 0.2)
+                else
+                    Utility.Tween(tab.Button,    {BackgroundTransparency = 1}, 0.2)
+                    Utility.Tween(tab.Label,     {TextColor3 = t.Muted}, 0.2)
+                end
+            end
+            -- recolore seções dentro de cada aba
+            if tab._sections then
+                for _, sec in ipairs(tab._sections) do
+                    if sec._themeRefs then
+                        for _, ref in ipairs(sec._themeRefs) do
+                            if ref.obj and ref.obj.Parent then
+                                Utility.Tween(ref.obj, {[ref.prop] = t[ref.key]}, 0.2)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    function selfWindow:GetThemes()
+        local list = {}
+        for k in pairs(Themes) do table.insert(list, k) end
+        table.sort(list)
+        return list
     end
 
     function selfWindow:Destroy()
@@ -501,6 +649,7 @@ function Lunar:CreateWindow(opts)
         tab.Page = page
 
         table.insert(selfWindow.Tabs, tab)
+        tab._sections = tab._sections or {}
         if #selfWindow.Tabs == 1 then
             tab:Activate()
         end
@@ -522,7 +671,7 @@ function Lunar:CreateWindow(opts)
                 BackgroundTransparency = 1,
                 Parent = holder
             })
-            Utility.Create("TextLabel", {
+            local headTitle = Utility.Create("TextLabel", {
                 Position = UDim2.fromOffset(12, 0),
                 Size = UDim2.new(1, -24, 1, 0),
                 BackgroundTransparency = 1,
@@ -554,6 +703,15 @@ function Lunar:CreateWindow(opts)
                 SortOrder = Enum.SortOrder.LayoutOrder,
                 Parent = content
             })
+
+            -- registra para recolorir no SetTheme
+            section._themeRefs = {
+                {obj = holder,    prop = "BackgroundColor3", key = "Panel"},
+                {obj = headTitle, prop = "TextColor3",       key = "Text"},
+                {obj = headLine,  prop = "BackgroundColor3", key = "StrokeSoft"},
+            }
+            if not tab._sections then tab._sections = {} end
+            table.insert(tab._sections, section)
 
             local function rowBase(height)
                 local row = Utility.Create("Frame", {
