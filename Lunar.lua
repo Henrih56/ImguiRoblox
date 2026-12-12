@@ -1,4 +1,4 @@
-﻿--[[
+--[[
     Lunar UI
     Single-file Roblox UI library (Lua)
     Executor / Studio
