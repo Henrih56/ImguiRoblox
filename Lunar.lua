@@ -953,6 +953,240 @@ function Lunar:CreateWindow(opts)
                     Object = row
                 }
             end
+            -- ── AddKeybind ───────────────────────────────────────────────────────
+            function section:AddKeybind(o)
+                o = o or {}
+                local key       = o.Default or Enum.KeyCode.Unknown
+                local flag      = o.Flag or o.Name
+                local listening = false
+
+                local row = Utility.Create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 28),
+                    BackgroundTransparency = 1,
+                    Parent = content
+                })
+                labelFor(row, o.Name or "Keybind")
+
+                local keyBtn = Utility.Create("TextButton", {
+                    AnchorPoint = Vector2.new(1, 0.5),
+                    Position = UDim2.new(1, 0, 0.5, 0),
+                    Size = UDim2.fromOffset(84, 24),
+                    BackgroundColor3 = Theme.Panel2,
+                    BorderSizePixel = 0,
+                    AutoButtonColor = false,
+                    Font = Enum.Font.Code,
+                    Text = key.Name or "None",
+                    TextColor3 = Theme.Muted,
+                    TextSize = 12,
+                    Parent = row
+                })
+                Utility.Corner(keyBtn, 5)
+                Utility.Stroke(keyBtn, Theme.StrokeSoft, 1)
+
+                keyBtn.MouseButton1Click:Connect(function()
+                    listening = true
+                    keyBtn.Text = "..."
+                    Utility.Tween(keyBtn, {TextColor3 = selfWindow.Accent}, 0.12)
+                end)
+
+                table.insert(selfWindow.Connections, UIS.InputBegan:Connect(function(input, gpe)
+                    if listening then
+                        if input.UserInputType == Enum.UserInputType.Keyboard then
+                            key = input.KeyCode
+                            keyBtn.Text = key.Name
+                            Utility.Tween(keyBtn, {TextColor3 = Theme.Muted}, 0.12)
+                            listening = false
+                            if flag then selfWindow.Flags[flag] = key end
+                        end
+                        return
+                    end
+                    if not gpe and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == key then
+                        if o.Callback then task.spawn(o.Callback, key) end
+                    end
+                end))
+
+                if flag then selfWindow.Flags[flag] = key end
+                return {Get = function() return key end, Object = row}
+            end
+
+            -- ── AddColorPicker ───────────────────────────────────────────────────
+            function section:AddColorPicker(o)
+                o = o or {}
+                local value  = o.Default or Color3.fromRGB(255, 255, 255)
+                local flag   = o.Flag or o.Name
+                local open   = false
+
+                -- altura base + painel expandido (HSV pickers)
+                local row = Utility.Create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 28),
+                    BackgroundTransparency = 1,
+                    ClipsDescendants = true,
+                    Parent = content
+                })
+                labelFor(row, o.Name or "Color")
+
+                -- preview do quadradinho colorido
+                local swatch = Utility.Create("TextButton", {
+                    AnchorPoint = Vector2.new(1, 0.5),
+                    Position = UDim2.new(1, 0, 0.5, 0),
+                    Size = UDim2.fromOffset(28, 20),
+                    BackgroundColor3 = value,
+                    BorderSizePixel = 0,
+                    AutoButtonColor = false,
+                    Text = "",
+                    Parent = row
+                })
+                Utility.Corner(swatch, 4)
+                Utility.Stroke(swatch, Theme.StrokeSoft, 1)
+
+                -- painel de seleção (HSV)
+                local panel = Utility.Create("Frame", {
+                    Position = UDim2.fromOffset(0, 32),
+                    Size = UDim2.new(1, 0, 0, 100),
+                    BackgroundColor3 = Theme.Panel2,
+                    BorderSizePixel = 0,
+                    Parent = row
+                })
+                Utility.Corner(panel, 6)
+                Utility.Stroke(panel, Theme.StrokeSoft, 1)
+                Utility.Padding(panel, 8, 8, 8, 8)
+
+                -- Gradient SV (saturation/value)
+                local svBox = Utility.Create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 56),
+                    BackgroundColor3 = Color3.fromHSV(Color3.toHSV(value)),
+                    BorderSizePixel = 0,
+                    Parent = panel
+                })
+                Utility.Corner(svBox, 4)
+                -- branco para transparente da esquerda para direita
+                local grW = Instance.new("UIGradient")
+                grW.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.new(1,1,1)), ColorSequenceKeypoint.new(1, Color3.new(1,1,1))}
+                grW.Transparency = NumberSequence.new{NumberSequenceKeypoint.new(0,0), NumberSequenceKeypoint.new(1,1)}
+                grW.Rotation = 0; grW.Parent = svBox
+                local grB = Instance.new("UIGradient")
+                grB.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.new(0,0,0)), ColorSequenceKeypoint.new(1, Color3.new(0,0,0))}
+                grB.Transparency = NumberSequence.new{NumberSequenceKeypoint.new(0,1), NumberSequenceKeypoint.new(1,0)}
+                grB.Rotation = 90; grB.Parent = Utility.Create("Frame", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 0, BorderSizePixel = 0, Parent = svBox})
+
+                local svKnob = Utility.Create("Frame", {
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    Size = UDim2.fromOffset(10, 10),
+                    BackgroundColor3 = Color3.new(1,1,1),
+                    BorderSizePixel = 0,
+                    ZIndex = 3,
+                    Parent = svBox
+                })
+                Utility.Corner(svKnob, 5)
+
+                -- Hue slider
+                local hueBar = Utility.Create("Frame", {
+                    Position = UDim2.fromOffset(0, 64),
+                    Size = UDim2.new(1, 0, 0, 10),
+                    BackgroundColor3 = Color3.new(1,1,1),
+                    BorderSizePixel = 0,
+                    Parent = panel
+                })
+                Utility.Corner(hueBar, 4)
+                local hueGrad = Instance.new("UIGradient")
+                hueGrad.Color = ColorSequence.new{
+                    ColorSequenceKeypoint.new(0,    Color3.fromHSV(0,1,1)),
+                    ColorSequenceKeypoint.new(0.17, Color3.fromHSV(0.17,1,1)),
+                    ColorSequenceKeypoint.new(0.33, Color3.fromHSV(0.33,1,1)),
+                    ColorSequenceKeypoint.new(0.5,  Color3.fromHSV(0.5,1,1)),
+                    ColorSequenceKeypoint.new(0.67, Color3.fromHSV(0.67,1,1)),
+                    ColorSequenceKeypoint.new(0.83, Color3.fromHSV(0.83,1,1)),
+                    ColorSequenceKeypoint.new(1,    Color3.fromHSV(1,1,1)),
+                }
+                hueGrad.Parent = hueBar
+                local hueKnob = Utility.Create("Frame", {
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    Position = UDim2.new(0, 0, 0.5, 0),
+                    Size = UDim2.fromOffset(8, 14),
+                    BackgroundColor3 = Color3.new(1,1,1),
+                    BorderSizePixel = 0,
+                    ZIndex = 3,
+                    Parent = hueBar
+                })
+                Utility.Corner(hueKnob, 3)
+                Utility.Stroke(hueKnob, Theme.Stroke, 1)
+
+                local h, s, v2 = Color3.toHSV(value)
+
+                local function updateColor(fire)
+                    local c = Color3.fromHSV(h, s, v2)
+                    value = c
+                    swatch.BackgroundColor3 = c
+                    svBox.BackgroundColor3  = Color3.fromHSV(h, 1, 1)
+                    if flag then selfWindow.Flags[flag] = c end
+                    if fire and o.Callback then task.spawn(o.Callback, c) end
+                end
+
+                -- interação SV
+                local svDrag = false
+                local function svFromInput(input)
+                    local rx = math.clamp((input.Position.X - svBox.AbsolutePosition.X) / math.max(svBox.AbsoluteSize.X, 1), 0, 1)
+                    local ry = math.clamp((input.Position.Y - svBox.AbsolutePosition.Y) / math.max(svBox.AbsoluteSize.Y, 1), 0, 1)
+                    s = rx; v2 = 1 - ry
+                    svKnob.Position = UDim2.new(rx, 0, ry, 0)
+                    updateColor(true)
+                end
+                svBox.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        svDrag = true; svFromInput(input)
+                    end
+                end)
+                svBox.InputEnded:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then svDrag = false end
+                end)
+
+                -- interação Hue
+                local hueDrag = false
+                local function hueFromInput(input)
+                    h = math.clamp((input.Position.X - hueBar.AbsolutePosition.X) / math.max(hueBar.AbsoluteSize.X, 1), 0, 1)
+                    hueKnob.Position = UDim2.new(h, 0, 0.5, 0)
+                    updateColor(true)
+                end
+                hueBar.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                        hueDrag = true; hueFromInput(input)
+                    end
+                end)
+                hueBar.InputEnded:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then hueDrag = false end
+                end)
+
+                table.insert(selfWindow.Connections, UIS.InputChanged:Connect(function(input)
+                    if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+                    if svDrag  then svFromInput(input) end
+                    if hueDrag then hueFromInput(input) end
+                end))
+
+                -- toggle painel
+                swatch.MouseButton1Click:Connect(function()
+                    open = not open
+                    Utility.Tween(row, {Size = UDim2.new(1, 0, 0, open and 136 or 28)}, 0.14)
+                end)
+
+                -- posição inicial dos knobs
+                svKnob.Position = UDim2.new(s, 0, 1 - v2, 0)
+                hueKnob.Position = UDim2.new(h, 0, 0.5, 0)
+                updateColor(false)
+
+                if flag then selfWindow.Flags[flag] = value end
+                return {
+                    Set = function(_, c)
+                        value = c
+                        h, s, v2 = Color3.toHSV(c)
+                        svKnob.Position = UDim2.new(s, 0, 1 - v2, 0)
+                        hueKnob.Position = UDim2.new(h, 0, 0.5, 0)
+                        updateColor(false)
+                    end,
+                    Get = function() return value end,
+                    Object = row
+                }
+            end
+
             return section
         end
 
